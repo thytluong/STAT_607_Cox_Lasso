@@ -152,7 +152,55 @@ print(comparison, row.names = FALSE)
 
 print(fit$history)
 
-# Plot log10 KKT error per outer iteration
-plot(fit$history$iter, log10(fit$history$kkt_err), type = "b",
-     xlab = "Outer IRLS Iteration", ylab = "log10(Max KKT Error)",
-     main = "Cox Lasso Convergence")
+png("cox_lasso_param_convergence.png", width = 880, height = 540, res = 120)
+
+h <- fit$history
+y_vals <- log10(h$step_diff)
+
+ylim_pad <- range(y_vals, finite = TRUE) + c(-0.7, 0.9)
+xlim_pad <- c(min(h$iter), max(h$iter) + 0.8)
+
+# Keep default xpd = FALSE so grid() and abline() stay inside the plot area
+par(mar = c(5, 5.5, 4.5, 2.5) + 0.1, bg = "white")
+
+plot(
+  h$iter, y_vals,
+  type = "n",
+  xlim = xlim_pad,
+  ylim = ylim_pad,
+  xlab = "Outer IRLS Iteration",
+  ylab = expression(log[10](max~abs(beta^{(m)} - beta^{(m-1)}))),
+  main = "Cox Lasso Parameter Convergence",
+  las = 1,
+  bty = "l"
+)
+
+# Clipped to the plot region
+grid(nx = NA, ny = NULL, col = "gray90", lty = "solid")
+abline(h = log10(1e-6), col = "gray50", lty = 3, lwd = 1.5)
+
+text(
+  x = max(h$iter), y = log10(1e-6),
+  labels = "tol = 1e-6", pos = 3, cex = 0.85, col = "gray40",
+  xpd = TRUE
+)
+
+# Connecting line and points
+lines(h$iter, y_vals, col = "#2B5C8F", lwd = 2)
+points(h$iter, y_vals, pch = 19, cex = 1.2, col = "#2B5C8F")
+
+# Highlight final iteration
+final_i <- nrow(h)
+points(h$iter[final_i], y_vals[final_i],
+       pch = 21, cex = 1.35, bg = "#E69F00", col = "#2B5C8F", lwd = 1.5)
+text(
+  x = h$iter[final_i], y = y_vals[final_i],
+  labels = sprintf("Final: %.1e", h$step_diff[final_i]),
+  pos = 4, offset = 0.4, cex = 0.85, col = "#2B5C8F", font = 2,
+  xpd = TRUE
+)
+
+mtext("Maximum coordinate change shrinks below tolerance across outer IRLS steps",
+      side = 3, line = 0.6, cex = 0.9, col = "gray35")
+
+dev.off()
